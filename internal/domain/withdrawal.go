@@ -12,6 +12,7 @@ var (
 	ErrInsufficientBalance    = errors.New("insufficient balance")
 	ErrIdempotencyKeyConflict = errors.New("idempotency key conflict")
 	ErrWithdrawalNotFound     = errors.New("withdrawal not found")
+	ErrValidation             = errors.New("validation error")
 )
 
 type WithdrawalStatus string

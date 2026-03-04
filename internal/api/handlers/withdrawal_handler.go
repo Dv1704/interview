@@ -32,6 +32,10 @@ func (h *WithdrawalHandler) CreateWithdrawal(w http.ResponseWriter, r *http.Requ
 
 	withdrawal, err := h.svc.CreateWithdrawal(r.Context(), req)
 	if err != nil {
+		if errors.Is(err, domain.ErrValidation) {
+			h.respondError(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		if errors.Is(err, domain.ErrInsufficientBalance) {
 			h.respondError(w, err.Error(), http.StatusConflict)
 			return

@@ -1,4 +1,17 @@
 services:
+  app:
+    build: .
+    container_name: withdrawal-api
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=postgres://user:password@postgres:5432/withdrawal_db?sslmode=disable
+      - API_BEARER_TOKEN=fixed-secret-token
+      - PORT=8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:16-alpine
     container_name: withdrawal-postgres
@@ -9,7 +22,7 @@ services:
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d withdrawal_db"]
+      test: [ "CMD-SHELL", "pg_isready -U user -d withdrawal_db" ]
       interval: 5s
       timeout: 5s
       retries: 5

@@ -61,10 +61,12 @@ Retrieves the status of a withdrawal.
 ## Key Design Decisions
 
 ### 1. Consistency & Double Spending Prevention
-To prevent double spending during concurrent requests, we use **PostgreSQL Row-Level Locking**:
-- We start a database transaction.
-- We execute `SELECT ... FROM users WHERE id = ? FOR UPDATE`. This locks the specific user row until the transaction ends.
-- We then check the balance and proceed with the update. Any concurrent request for the same user id will block at the `FOR UPDATE` line until the first transaction commits or rolls back.
+To prevent double spending during concurrent requests, we use **PostgreSQL Pessimistic Locking** (`SELECT ... FOR UPDATE`):
+- **Why?**: In a financial system, consistency is paramount. Pessimistic locking ensures that only one transaction can modify a user's balance at a time, preventing race conditions (double spending) before they occur. While Optimistic Locking (versioning) can be more performant for read-heavy systems with low contention, Pessimistic Locking is more robust for critical balance updates where we want to avoid transaction retries under high contention.
+- **Implementation**:
+    - We start a database transaction.
+    - We execute `SELECT ... FROM users WHERE id = ? FOR UPDATE`. This locks the specific user row.
+    - We check the balance and only then proceed with the update.
 
 ### 2. Idempotency
 We use a persistent idempotency mechanism:
@@ -77,8 +79,13 @@ We use a persistent idempotency mechanism:
     3. If they match, return the original result.
     4. If they don't match, return `422 Unprocessable Entity`.
 
-### 3. Ledger (Optional requirement)
-We implement a `ledger_entries` table to keep an immutable audit trail of all balance changes. Every withdrawal create a corresponding ledger entry within the same transaction.
+### 3. Ledger
+We implement a `ledger_entries` table to keep an immutable audit trail of all balance changes. Every withdrawal creates a corresponding ledger entry within the same transaction.
+
+## Assumptions
+- **Single Currency**: The system currently only supports `USDT`. All balance checks and deductions are performed in this currency.
+- **Single User Scoping**: While `user_id` is required, the current implementation assumes simple authentication where the token grants access to the API, and the caller provides the `user_id`. In a full production system, we would verify that the authenticated user matches the `user_id` in the request.
+- **Finality**: Once a withdrawal request is successfully created (201 Created), it is considered "pending" in our system, and the funds are immediateley deducted to prevent over-withdrawal.
 
 ### Running Tests
 You can run all tests using the Makefile:

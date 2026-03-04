@@ -30,14 +30,20 @@ type CreateWithdrawalRequest struct {
 
 func (s *WithdrawalService) CreateWithdrawal(ctx context.Context, req CreateWithdrawalRequest) (*domain.Withdrawal, error) {
 	// 1. Validation
+	if req.UserID <= 0 {
+		return nil, fmt.Errorf("invalid user_id: %w", domain.ErrValidation)
+	}
 	if req.Amount <= 0 {
-		return nil, fmt.Errorf("amount must be greater than zero")
+		return nil, fmt.Errorf("amount must be greater than zero: %w", domain.ErrValidation)
 	}
 	if req.Currency != "USDT" {
-		return nil, fmt.Errorf("only USDT is supported")
+		return nil, fmt.Errorf("only USDT is supported: %w", domain.ErrValidation)
+	}
+	if req.Destination == "" {
+		return nil, fmt.Errorf("destination is required: %w", domain.ErrValidation)
 	}
 	if req.IdempotencyKey == "" {
-		return nil, fmt.Errorf("idempotency key is required")
+		return nil, fmt.Errorf("idempotency key is required: %w", domain.ErrValidation)
 	}
 
 	// 2. Idempotency Check
